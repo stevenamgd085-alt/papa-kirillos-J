@@ -1,0 +1,557 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>البابا كيرلس — StudyFlow</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#ffffff; --card:#fff; --muted:#6b7280; --accent:#0b66ff; --good:#d1fae5; --good-border:#10b981;
+    --okay:#fff7d6; --bad:#ffe6e6; --danger:#f87171; --glass: rgba(2,6,23,0.03);
+  }
+  [data-theme="dark"]{ --bg:#071226; --card:#081226; --muted:#9aa4b2; --accent:#6ee7b7; }
+  *{box-sizing:border-box;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial}
+  body{margin:0;background:var(--bg);color:#0b1220}
+  .topbar{background:linear-gradient(90deg,#fff,#f7fbff);padding:14px 16px;display:flex;align-items:center;gap:12px;border-bottom:1px solid #efefef}
+  .logo{width:48px;height:48px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:700;background:linear-gradient(135deg,#cfefff,#a6d8ff)}
+  .title{font-weight:700;font-size:18px}
+  .greeting{margin-left:auto;text-align:right}
+  .greeting .name{font-weight:700}
+  .controls{display:flex;gap:8px;align-items:center}
+  .btn{padding:8px 10px;border-radius:8px;border:1px solid #e6eef8;background:transparent;cursor:pointer}
+  .btn.primary{background:linear-gradient(90deg,#06b6d4,#0b66ff);color:#02222b;border:none}
+  .container{padding:14px;max-width:1100px;margin:10px auto;display:grid;grid-template-columns:1fr 380px;gap:14px}
+  .card{background:var(--card);padding:12px;border-radius:10px;border:1px solid #eef6ff;box-shadow:0 6px 20px rgba(2,6,23,0.04)}
+  .materials-list{display:flex;flex-direction:column;gap:8px}
+  .mat-item{display:flex;justify-content:space-between;align-items:center;padding:10px;border-radius:8px;border:1px solid #f1f5f9;cursor:pointer}
+  .mat-item.readonly{opacity:0.7}
+  .muted{color:var(--muted);font-size:13px}
+  .right-panel{display:flex;flex-direction:column;gap:12px}
+  .progress-row{display:flex;gap:12px;flex-wrap:wrap}
+  .circle{width:90px;height:90px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;color:#06202b}
+  .circle.small{width:70px;height:70px}
+  .material-detail{display:flex;flex-direction:column;gap:8px}
+  .lessons{margin-top:8px;display:flex;flex-direction:column;gap:8px}
+  .lesson{display:flex;gap:8px;align-items:center;padding:8px;border-radius:8px;border:1px dashed #eef6ff}
+  .lesson .title{flex:1;font-weight:600}
+  .status-buttons{display:flex;gap:6px}
+  .status-btn{padding:6px 8px;border-radius:6px;border:1px solid #ddd;cursor:pointer}
+  .status-good{background:var(--good);border-color:var(--good-border);color:var(--good-border)}
+  .status-avg{background:var(--okay);color:#6b5a00}
+  .status-bad{background:var(--bad);color:#c92a2a}
+  .small-input{width:64px;padding:6px;border-radius:6px;border:1px solid #e6eef8}
+  .notes{width:100%;padding:8px;border-radius:8px;border:1px solid #eef6ff}
+  .db-actions{display:flex;gap:8px;flex-wrap:wrap}
+  .overlay{position:fixed;inset:0;background:rgba(4,8,12,0.6);display:flex;align-items:center;justify-content:center;z-index:9999}
+  .overlay-card{width:95%;max-width:720px;background:var(--card);padding:20px;border-radius:12px;text-align:center}
+  .welcome-msg{font-weight:700;font-size:20px;margin-bottom:12px}
+  .user-row{display:flex;gap:8px;justify-content:center;margin-bottom:10px}
+  .footer{margin-top:14px;text-align:center;color:var(--muted);font-size:13px}
+  @media(max-width:980px){ .container{grid-template-columns:1fr; padding:10px} .right-panel{order:2} }
+</style>
+</head>
+<body>
+  <!-- OVERRIDE: Welcome prayer modal -->
+  <div id="welcomeOverlay" class="overlay" style="display:flex">
+    <div class="overlay-card">
+      <div style="font-size:22px;font-weight:800">يلا نصلي دقيقة</div>
+      <div style="margin-top:10px" class="muted">نطلب من ربنا و الشفعاء بتوعنا و البابا يكونوا معانا و يدونا الطاقة و البركة</div>
+      <div style="margin-top:18px;display:flex;justify-content:center;gap:12px">
+        <button id="continueBtn" class="btn primary">Continue</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="topbar">
+    <div class="logo">SF</div>
+    <div>
+      <div class="title">البابا كيرلس — StudyFlow</div>
+      <div class="muted">دفتر المذاكرة المتصل بالسحابة</div>
+    </div>
+
+    <div class="greeting">
+      <div id="greetingLine" class="muted">أهلاً — سجل اسمك أو اختر مستخدم</div>
+      <div style="display:flex;gap:8px;margin-top:6px">
+        <div id="userButtons" class="controls">
+          <button class="btn" data-name="Steven">Steven</button>
+          <button class="btn" data-name="Logy">Logy</button>
+        </div>
+        <div style="display:flex;gap:6px">
+          <button id="signoutBtn" class="btn" style="display:none">تسجيل خروج</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="container">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <div style="font-weight:800">Database — المواد</div>
+        <div class="muted">اضغط على مادة لفتحها | الألوان: أخضر/أصفر/أحمر</div>
+      </div>
+
+      <div class="db-actions" style="margin-bottom:8px">
+        <button id="openDbBtn" class="btn">فتح Database</button>
+        <button id="newMaterialBtn" class="btn">أضف مادة</button>
+        <button id="exportBtn" class="btn">تصدير CSV</button>
+      </div>
+
+      <div id="materialsList" class="materials-list"></div>
+      <div class="footer">البيانات محفوظة في Firebase Firestore (مش هتضيع).</div>
+    </div>
+
+    <aside class="right-panel">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div style="font-weight:800" id="detailTitle">اختر مادة</div>
+          <div class="muted" id="ownerTag">غير مسجل</div>
+        </div>
+
+        <div style="margin-top:8px" id="materialStats">
+          <div class="progress-row">
+            <div style="flex:1">
+              <div style="font-size:12px" class="muted">نسبة إتمام الدروس</div>
+              <div id="pctCompletion" class="circle" style="background:conic-gradient(#e6eef8 0% 30%, #eee 30% 100%);">—</div>
+            </div>
+            <div style="flex:1">
+              <div style="font-size:12px" class="muted">نسبة الفهم</div>
+              <div id="pctUnderstanding" class="circle" style="background:conic-gradient(#e6eef8 0% 20%, #eee 20% 100%)">—</div>
+            </div>
+            <div style="flex:1">
+              <div style="font-size:12px" class="muted">نسبة الحل</div>
+              <div id="pctSolved" class="circle" style="background:conic-gradient(#e6eef8 0% 10%, #eee 10% 100%)">—</div>
+            </div>
+            <div style="flex:1">
+              <div style="font-size:12px" class="muted">نسبة الوقت</div>
+              <div id="pctTime" class="circle" style="background:conic-gradient(#e6eef8 0% 5%, #eee 5% 100%)">—</div>
+            </div>
+          </div>
+        </div>
+
+        <div id="materialDetail" class="material-detail" style="margin-top:12px;display:none">
+          <div style="display:flex;gap:8px">
+            <input id="newLessonInput" placeholder="اكتب اسم الدرس ثم اضغط إضافة" style="flex:1;padding:8px;border-radius:8px;border:1px solid #eef6ff" />
+            <button id="addLessonBtn" class="btn">أضف درس</button>
+          </div>
+
+          <div class="lessons" id="lessonsList"></div>
+
+          <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px">
+            <button id="saveMaterialBtn" class="btn primary">حفظ التعديلات</button>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="card">
+        <div style="font-weight:800">رسائل تحفيز / تحذير</div>
+        <div id="motivationBox" style="margin-top:8px"></div>
+        <div style="margin-top:8px" class="muted">الرسائل المميزة ستظهر أعلى الصفحة أيضاً.</div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Firebase SDKs (compat) -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+
+  <script>
+  /*** ======= IMPORTANT =======
+   * بعد ما تسجل Web app في Firebase Console (Settings → Your apps → Add web app)
+   * انسخ الكائن الخاص بالمشروع (firebaseConfig) والصقه مكان التعليق أدناه (بدون تغيير البنية).
+   *
+   * مثال:
+   * const firebaseConfig = {
+   *   apiKey: "...",
+   *   authDomain: "...",
+   *   projectId: "...",
+   *   storageBucket: "...",
+   *   messagingSenderId: "...",
+   *   appId: "..."
+   * };
+   *
+   * ثم احفظ الملف وارفعه index.html على GitHub (overwrite).
+   ************/
+  const firebaseConfig = /* PASTE_FIREBASE_CONFIG_HERE */ null;
+
+  // if not pasted show instruction
+  if(!firebaseConfig){
+    console.warn('لا تنسى أن تضع firebaseConfig داخل الكود (أفضل أن تفتح الملف وتلصقه مكان التعليق).');
+    // we keep UI working in local-only mode with warning
+  } else {
+    firebase.initializeApp(firebaseConfig);
+  }
+  const auth = (window.firebase && firebase.auth) ? firebase.auth() : null;
+  const db = (window.firebase && firebase.firestore) ? firebase.firestore() : null;
+
+  // helpers
+  function $(id){ return document.getElementById(id); }
+  function el(tag,cls){ const e=document.createElement(tag); if(cls) e.className=cls; return e; }
+
+  // app state
+  let me = {uid:null, displayName:null, isOwner:false};
+  const fixedNames = ['Steven','Logy'];
+  const defaultMaterials = [
+    {key:'physics', title:'الفيزياء'},
+    {key:'chemistry', title:'الكيمياء'},
+    {key:'arabic', title:'العربي'},
+    {key:'english', title:'الإنجليزي'},
+    {key:'history', title:'التاريخ'},
+    {key:'math', title:'الرياضيات'}
+  ];
+
+  // messages arrays
+  const generalGood = ['اشطر حد في الدنيا — قدها! 👑','هتطلع الأول يا بشمهندس — وراك نجاح كبير! 🔥','شغل جامد — ربنا معاك!'];
+  const generalWarn = ['استرجل كدة و ذاكر — يومين كفاية!','انت راضي عن نفسك انهاردة ؟ شوف قد إيه ممكن تعمل','قوم ورينا العجب يا وحش!'];
+
+  const logyMessages = [
+    'ما تنساش تشكري بابا يسوع','الأولى أهي','دة انت دحيحه دح','اية دة ؟','لوجي الأولى على الدفعة',
+    'اشطر بنوتة في الدنيا','شكلك هتبقى بشمهندسة مش دكتورة','- انت ازاي شاطرة كدة ؟','واثق انك هتطلعي من الاوائل',
+    'لافي بتحبك','دة لما تبقى شطرة','اشكر بابا يسوع و صلي و قولة اقف معايا و خليني أعوض','متنسيش هدفك يا لوجي',
+    'نسيتي كنتي هدفك','يلا بسرعة يا أولى الدفعة','عادي عادي كملي يلا','متنسيش فرحة أهلك و فخرهم بيكي',
+    'يجيلها ، عادي ولا يهمك يلا نعوض','يلا يا لوووووووووووووجي','اطلبي من البابا كيرلس و عوضي يلا يلا','عادي عادي محصلش حاجة يلا بس نكمل بسرعة',
+    'ياربيييييي','حمدالله على السلامة يا استاذة ، ما بدري'
+  ];
+  const stevenMessages = [
+    'ما تنساش تشكر بابا يسوع','بشمهندس ستيفن امجد','اية الحلاوة دي','بأمانة ربنا جامد',
+    'اهلك هيكونوا فرحانين بيك','الاول على الدفعة','اشكر بابا يسوع و صلي و قولة اقف معايا و خليني أعوض',
+    'متنساش اتفاقك مع ماما','الاول يا بطل يلا','اطلب من البابا كيرلس و عوض يلا يلا','انت راضي عن نفسك ؟ قوم يلا و كمل',
+    'استرجل','يلا ستيفن قوم و كمل','حاسس بيك ، قوم كمل ♥️'
+  ];
+
+  // UI refs
+  const materialsListEl = $('materialsList'), detailTitleEl = $('detailTitle'), ownerTagEl = $('ownerTag');
+  const materialDetailEl = $('materialDetail'), lessonsListEl = $('lessonsList'), pctCompletionEl = $('pctCompletion');
+  const pctUnderstandingEl = $('pctUnderstanding'), pctSolvedEl = $('pctSolved'), pctTimeEl = $('pctTime');
+  const motivationBox = $('motivationBox');
+
+  // helper: show toast-like
+  function showTopMessage(txt, kind='info'){
+    const node = el('div'); node.style.padding='10px'; node.style.margin='8px 0'; node.style.borderRadius='8px';
+    if(kind==='ok'){ node.style.background = '#f0fff6'; node.style.color = '#0b6b3d'; node.innerHTML = <strong>تحفيز</strong><div style="margin-top:6px">${txt}</div>; }
+    else { node.style.background='#fff9f9'; node.style.color='#c92a2a'; node.innerHTML = <strong>تحذير</strong><div style="margin-top:6px">${txt}</div>; }
+    // put above topbar by prepending to body temporarily
+    document.body.insertBefore(node, document.body.firstChild);
+    setTimeout(()=>node.remove(), 3500);
+  }
+
+  // UI: render materials list (for current owner's perspective)
+  async function renderMaterialsList(viewingUid = null){
+    materialsListEl.innerHTML = '';
+    const ownerUid = viewingUid || me.uid;
+    if(!db){ materialsListEl.innerHTML = '<div class="muted">DB not configured. ضع firebaseConfig أولاً.</div>'; return; }
+    // load materials doc for ownerUid; if not exist create defaults
+    const base = db.collection('users').doc(ownerUid).collection('materials');
+    // ensure defaults exist for each defaultMaterials (only if empty)
+    const snap = await base.get();
+    if(snap.empty){
+      for(const m of defaultMaterials){
+        await base.doc(m.key).set({title:m.title, lessons:[], goalHours:20, createdAt: firebase.firestore.FieldValue.serverTimestamp()});
+      }
+    }
+    const list = await base.get();
+    list.forEach(doc=>{
+      const d = doc.data(); const key = doc.id;
+      const div = el('div','mat-item'); div.dataset.key = key;
+      const left = el('div'); left.innerHTML = <div style="font-weight:700">${d.title||key}</div><div class="muted" style="font-size:13px">${(d.lessons||[]).length} درس</div>;
+      const right = el('div'); right.style.display='flex'; right.style.gap='8px'; right.style.alignItems='center';
+      const openBtn = el('button','btn'); openBtn.textContent='افتح'; openBtn.onclick = ()=>openMaterial(key, ownerUid);
+      right.appendChild(openBtn);
+      div.appendChild(left); div.appendChild(right);
+      materialsListEl.appendChild(div);
+    });
+  }
+
+  // open material detail (viewingUid = owner whose material we open)
+  async function openMaterial(key, viewingUid){
+    if(!db) return;
+    const ownerUid = viewingUid || me.uid;
+    const docRef = db.collection('users').doc(ownerUid).collection('materials').doc(key);
+    const doc = await docRef.get();
+    if(!doc.exists){ alert('المادة موش موجودة'); return; }
+    const data = doc.data();
+    detailTitleEl.textContent = data.title || key;
+    materialDetailEl.style.display = 'block';
+    lessonsListEl.innerHTML = '';
+
+    // ownership check: if current me.uid equals ownerUid => editable else read-only
+    const editable = (me.uid === ownerUid);
+    ownerTagEl.textContent = editable ? (me.displayName || 'مالك') : عرض: ${data.title} (قراءة فقط);
+    if(!editable) ownerTagEl.style.color = '#6b7280'; else ownerTagEl.style.color = '#0b1220';
+
+    const lessons = data.lessons || [];
+    lessons.forEach((ls, idx)=>{
+      const row = el('div','lesson');
+      const title = el('div','title'); title.textContent = ls.title;
+      const minutesInput = el('input','small-input'); minutesInput.type='number'; minutesInput.value = ls.minutes||0; minutesInput.title='دقائق';
+      minutesInput.onchange = ()=> ls.minutes = Number(minutesInput.value||0);
+      const statusBtns = el('div','status-buttons');
+      const goodBtn = el('button','status-btn'); goodBtn.textContent='ممتاز';
+      const avgBtn = el('button','status-btn'); avgBtn.textContent='متوسط';
+      const badBtn = el('button','status-btn'); badBtn.textContent='ضعيف';
+      // colorize current
+      if(ls.status==='good') goodBtn.classList.add('status-good');
+      else if(ls.status==='avg') avgBtn.classList.add('status-avg');
+      else if(ls.status==='bad') badBtn.classList.add('status-bad');
+
+      if(editable){
+        goodBtn.onclick = ()=> { ls.status='good'; renderLessons(); };
+        avgBtn.onclick = ()=> { ls.status='avg'; renderLessons(); };
+        badBtn.onclick = ()=> { ls.status='bad'; renderLessons(); };
+      } else {
+        goodBtn.disabled=true; avgBtn.disabled=true; badBtn.disabled=true;
+      }
+
+      // solved status (حلّيت عليه؟)
+      const solvedLabel = el('div'); solvedLabel.style.minWidth='120px';
+      const solvedSel = el('select'); solvedSel.className='small-input';
+      ['none','good','avg','bad'].forEach(v=>{
+        const o = el('option'); o.value = v; o.textContent = (v==='none'?'—':'') + (v==='good'?' ممتاز':'') + (v==='avg'?' متوسط':'') + (v==='bad'?' ضعيف':'');
+        solvedSel.appendChild(o);
+      });
+      solvedSel.value = ls.solved||'none';
+      solvedSel.onchange = ()=> ls.solved = solvedSel.value;
+      if(!editable) solvedSel.disabled = true;
+
+      // notes
+      const note = el('textarea','notes'); note.value = ls.note||''; note.placeholder='ملاحظة عن الدرس...';
+      note.onchange = ()=> ls.note = note.value;
+      if(!editable) note.disabled = true;
+
+      // remove button
+      const remBtn = el('button','btn'); remBtn.textContent='حذف';
+      remBtn.onclick = async ()=>{
+        if(!confirm('حذف الدرس؟')) return;
+        lessons.splice(idx,1);
+        await docRef.update({lessons});
+        openMaterial(key, ownerUid);
+      };
+      if(!editable) remBtn.style.display='none';
+
+      row.appendChild(title);
+      row.appendChild(statusBtns);
+      statusBtns.appendChild(goodBtn); statusBtns.appendChild(avgBtn); statusBtns.appendChild(badBtn);
+      statusBtns.appendChild(minutesInput);
+      statusBtns.appendChild(solvedSel);
+      statusBtns.appendChild(remBtn);
+
+      lessonsListEl.appendChild(row);
+
+      function renderLessons(){ // recolor
+        goodBtn.classList.toggle('status-good', ls.status==='good');
+        avgBtn.classList.toggle('status-avg', ls.status==='avg');
+        badBtn.classList.toggle('status-bad', ls.status==='bad');
+      }
+      renderLessons();
+    });
+
+    // update stats
+    computeAndRenderStats(data);
+    // bind add / save
+    $('addLessonBtn').onclick = async ()=>{
+      const title = $('newLessonInput').value.trim();
+      if(!title) return alert('اكتب اسم الدرس');
+      lessons.push({title, status:'none', solved:'none', minutes:0, note:''});
+      await docRef.update({lessons});
+      $('newLessonInput').value='';
+      openMaterial(key, ownerUid);
+    };
+    $('saveMaterialBtn').onclick = async ()=>{
+      if(!me.uid || me.uid !== ownerUid) return alert('مش مسموح لك تعدل هنا');
+      // gather lesson values from DOM (we already mutated objects minutes/note/status via onchange)
+      await docRef.update({lessons});
+      showTopMessage('تم الحفظ بنجاح', 'ok');
+      openMaterial(key, ownerUid);
+    };
+
+    // helper: allow inline add via enter
+    $('newLessonInput').onkeydown = (e)=>{ if(e.key==='Enter'){ $('addLessonBtn').click(); } };
+  }
+
+  function computeAndRenderStats(materialData){
+    const lessons = (materialData.lessons || []);
+    const total = lessons.length;
+    const counted = lessons.filter(l=> l.status && l.status!=='none');
+    const completedCount = counted.length;
+    const completionPct = total===0 ? 0 : Math.round((completedCount/total)*100);
+
+    // understanding: map good=1, avg=0.6, bad=0.2
+    const mapValue = s => s==='good'?1: s==='avg'?0.6: s==='bad'?0.2: null;
+    const understandingVals = lessons.map(l=> mapValue(l.status)).filter(v=> v!==null);
+    const understandingPct = understandingVals.length===0 ? 0 : Math.round((understandingVals.reduce((a,b)=>a+b,0)/understandingVals.length)*100);
+
+    // solved %
+    const solvedVals = lessons.map(l=> mapValue(l.solved)).filter(v=> v!==null);
+    const solvedPct = solvedVals.length===0 ? 0 : Math.round((solvedVals.reduce((a,b)=>a+b,0)/solvedVals.length)*100);
+
+    // time: total minutes vs goalHours
+    const totalMinutes = lessons.reduce((s,l)=> s + (Number(l.minutes)||0), 0);
+    const goalMinutes = (materialData.goalHours||20) * 60;
+    const timePct = goalMinutes===0 ? 0 : Math.min(100, Math.round((totalMinutes/goalMinutes)*100));
+
+    pctCompletionEl.style.background = conic-gradient(#10b981 ${completionPct}%, #eee ${completionPct}% 100%);
+    pctCompletionEl.textContent = completionPct + '%';
+    pctUnderstandingEl.style.background = conic-gradient(#facc15 ${understandingPct}%, #eee ${understandingPct}% 100%);
+    pctUnderstandingEl.textContent = understandingPct + '%';
+    pctSolvedEl.style.background = conic-gradient(#f87171 ${solvedPct}%, #eee ${solvedPct}% 100%);
+    pctSolvedEl.textContent = solvedPct + '%';
+    pctTimeEl.style.background = conic-gradient(#9ca3af ${timePct}%, #eee ${timePct}% 100%);
+    pctTimeEl.textContent = timePct + '%';
+  }
+
+  // sign-in / choose name logic
+  async function chooseNameFlow(name){
+    if(!auth || !db) return alert('firebaseConfig غير موجود أو غير صالح — اتأكد أنك لصقته.');
+    // sign in anonymously
+    const res = await auth.signInAnonymously();
+    const uid = res.user.uid; me.uid = uid;
+    // store chosen locally
+    localStorage.setItem('preferredName', name);
+    me.displayName = name;
+    // check usersByName mapping
+    const mappingRef = db.collection('usersByName').doc(name);
+    const mapDoc = await mappingRef.get();
+    if(!mapDoc.exists){
+      // claim it
+      await mappingRef.set({uid, displayName:name, createdAt: firebase.firestore.FieldValue.serverTimestamp()});
+      await db.collection('users').doc(uid).set({displayName:name, createdAt: firebase.firestore.FieldValue.serverTimestamp()});
+      me.isOwner = true;
+      showTopMessage(name === 'Logy' ? 'نورتي يا احلى دكتورة' : 'نورت يا بشمهندس', 'ok');
+    } else {
+      const data = mapDoc.data();
+      if(data.uid === uid){
+        me.isOwner = true;
+        showTopMessage('مرحبا بعودتك — تقدر تعدل على صفحتك', 'ok');
+      } else {
+        me.isOwner = false;
+        showTopMessage('أنت حاليا تشاهد صفحة ' + name + ' (قراءة فقط).', 'warn');
+      }
+    }
+    updateUIAfterSign();
+    await renderMaterialsList(me.uid);
+  }
+
+  function updateUIAfterSign(){
+    // hide overlay
+    $('welcomeOverlay').style.display = 'none';
+    // hide user buttons? show sign out
+    $('signoutBtn').style.display = 'inline-block';
+    $('signoutBtn').onclick = async ()=>{
+      await auth.signOut();
+      localStorage.removeItem('preferredName');
+      location.reload();
+    };
+    const pref = localStorage.getItem('preferredName') || '';
+    $('greetingLine').innerHTML = pref ? (pref === 'Steven' ? 'نورت يا بشمهندس' : 'نورتي يا احلى دكتورة') : 'اختر اسمك';
+    // set greeting top message
+    setInterval(()=> randomMotivation(), 8000);
+  }
+
+  function randomMotivation(){
+    // show messages above page top occasionally
+    const pref = localStorage.getItem('preferredName');
+    const box = motivationBox; box.innerHTML='';
+    if(pref==='Logy'){
+      const r = logyMessages[Math.floor(Math.random()*logyMessages.length)];
+      const node = el('div'); node.style.padding='8px'; node.style.border='1px solid #e6eef8'; node.style.borderRadius='8px'; node.style.background='#fff7f7';
+      node.textContent = r;
+      box.appendChild(node);
+    } else if(pref==='Steven'){
+      const r = stevenMessages[Math.floor(Math.random()*stevenMessages.length)];
+      const node = el('div'); node.style.padding='8px'; node.style.border='1px solid #e6eef8'; node.style.borderRadius='8px'; node.style.background='#f7fff7';
+      node.textContent = r;
+      box.appendChild(node);
+    } else {
+      const r = generalGood[Math.floor(Math.random()*generalGood.length)];
+      const node = el('div'); node.style.padding='8px'; node.style.border='1px solid #e6eef8'; node.style.borderRadius='8px';
+      node.textContent = r;
+      box.appendChild(node);
+    }
+  }
+
+  // events binding for initial UI buttons
+  document.querySelectorAll('[data-name]').forEach(btn=>{
+    btn.onclick = async (e)=>{
+      const name = btn.dataset.name;
+      if(!firebaseConfig) return alert('ضع firebaseConfig في الكود ثم عدّل الملف.');
+      await chooseNameFlow(name);
+      // after sign choose to open own materials
+      await renderMaterialsList(me.uid);
+    };
+  });
+
+  $('openDbBtn').onclick = async ()=>{
+    const viewing = prompt('اكتب اسم المستخدم للعرض (Steven / Logy) — اترك فارغ لصفحتك');
+    if(!firebaseConfig) return alert('ضع firebaseConfig في الكود أولاً.');
+    if(viewing && !fixedNames.includes(viewing)) return alert('اسم غير معروف — اختر Steven أو Logy');
+    if(!auth.currentUser) await auth.signInAnonymously();
+    if(viewing){
+      // lookup mapping
+      const map = await db.collection('usersByName').doc(viewing).get();
+      if(!map.exists) return alert('الصفحة لسه مش معمولة');
+      const ownerUid = map.data().uid;
+      await renderMaterialsList(ownerUid);
+    } else {
+      await renderMaterialsList(me.uid || auth.currentUser.uid);
+    }
+  };
+
+  $('newMaterialBtn').onclick = async ()=>{
+    if(!me.isOwner) return alert('غير مسموح — لازم تكون صاحب الحساب');
+    const title = prompt('اسم المادة الجديدة (مثال: الفيزياء)');
+    if(!title) return;
+    const key = title.toLowerCase().replace(/\s+/g,'_');
+    await db.collection('users').doc(me.uid).collection('materials').doc(key).set({title, lessons:[], goalHours:20, createdAt: firebase.firestore.FieldValue.serverTimestamp()});
+    await renderMaterialsList(me.uid);
+  };
+
+  $('exportBtn').onclick = async ()=>{
+    if(!firebaseConfig) return alert('ضع firebaseConfig أولاً');
+    const owner = me.uid || (auth.currentUser && auth.currentUser.uid);
+    if(!owner) return alert('سجّل اسمك أولاً');
+    const data = [];
+    const mats = await db.collection('users').doc(owner).collection('materials').get();
+    mats.forEach(doc=>{
+      const d = doc.data();
+      (d.lessons||[]).forEach(ls=>{
+        data.push([doc.id, d.title, ls.title, ls.status||'none', ls.solved||'none', ls.minutes||0, ls.note||'']);
+      });
+    });
+    // CSV build
+    let csv = 'material_key,material_title,lesson,status,solved,minutes,note\n';
+    data.forEach(r=> csv += r.map(v=> '"'+String(v).replace(/"/g,'""')+'"').join(',') + '\n');
+    const blob = new Blob([csv], {type:'text/csv'}); const url = URL.createObjectURL(blob);
+    const a = el('a'); a.href=url; a.download='studyflow_export.csv'; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+  };
+
+  // initial: hide overlay only by continue button
+  $('continueBtn').onclick = ()=> { $('welcomeOverlay').style.display='none'; };
+
+  // on load: if localStorage has preferredName, auto-click it
+  (async function init(){
+    if(firebaseConfig){
+      try{
+        firebase.initializeApp(firebaseConfig);
+      }catch(e){}
+    }
+    if(!firebaseConfig){
+      // show visible hint for user
+      document.querySelector('.topbar').insertAdjacentHTML('afterend','<div style="padding:10px;background:#fff3cc;text-align:center;color:#6b4d00">⚠️ مهم: الصق firebaseConfig داخل الكود ثم ارفع index.html. بدونها النسخة مش هتتعامل مع الـ DB.</div>');
+      return;
+    }
+    // attach auth state change
+    if(auth) auth.onAuthStateChanged(u=>{
+      if(u) { me.uid = u.uid; }
+    });
+    const pref = localStorage.getItem('preferredName');
+    if(pref && fixedNames.includes(pref)){
+      // auto choose
+      document.querySelector([data-name="${pref}"]).click();
+    }
+  })();
+
+  </script>
+</body>
+</html>
